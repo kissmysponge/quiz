@@ -82,7 +82,7 @@ h2.card-title { font-size: 22px; margin: 0 0 6px; }
       <div><b id="cd-m">00</b><span>Mins</span></div>
       <div><b id="cd-s">00</b><span>Secs</span></div>
     </div>
-    <p class="muted small" style="margin:12px 0 0">Thursday 31 December, 6pm, live on YouTube. <span id="regCount"></span></p>
+    <p class="muted small" style="margin:12px 0 0">Thursday 31 December, 6pm UK time, live on YouTube.<span id="localTime"></span> <span id="regCount"></span></p>
   </section>
   <div id="liveNow" class="live hidden" role="status">We're live! Join with your team name below.</div>
 
@@ -295,7 +295,7 @@ h2.card-title { font-size: 22px; margin: 0 0 6px; }
     $('pre').classList.toggle('hidden', !before);
     $('reg').classList.toggle('hidden', !before || !$('sheet').classList.contains('hidden'));
     $('liveNow').classList.toggle('hidden', before || !$('sheet').classList.contains('hidden'));
-    $('joinTitle').textContent = before ? 'Answer sheet (opens at 6pm)' : 'Answer sheet';
+    $('joinTitle').textContent = before ? 'Answer sheet (opens at 6pm UK time)' : 'Answer sheet';
     if (before) {
       $('cd-d').textContent = Math.floor(diff / 86400);
       $('cd-h').textContent = pad2(Math.floor(diff % 86400 / 3600));
@@ -319,6 +319,11 @@ h2.card-title { font-size: 22px; margin: 0 0 6px; }
   function showCount(n) { if (n > 0) $('regCount').textContent = n + (n === 1 ? ' team' : ' teams') + ' registered so far.'; }
   if (URL_) fetch(URL_ + '?action=status&t=' + Date.now()).then(function (r) { return r.json(); }).then(function (res) { showCount(res.registered || 0); }).catch(function () {});
 
+  (function(){ try {
+    if (!START || isNaN(START)) return; var d = START, uk = d.toLocaleString('en-GB',{timeZone:'Europe/London',hour:'numeric',minute:'2-digit',day:'numeric'}),
+        loc = d.toLocaleString('en-GB',{hour:'numeric',minute:'2-digit',day:'numeric'});
+    if (uk !== loc) $('localTime').textContent = ' That\'s ' + d.toLocaleString(undefined,{weekday:'long',hour:'numeric',minute:'2-digit'}) + ' where you are.';
+  } catch (e) {} })();
   $('reg').addEventListener('submit', function (e) {
     e.preventDefault();
     var err = $('regErr'), ok = $('regOk'); err.classList.add('hidden'); ok.classList.add('hidden');
@@ -332,7 +337,7 @@ h2.card-title { font-size: 22px; margin: 0 0 6px; }
       .then(function (res) {
         $('regBtn').disabled = false; $('regBtn').textContent = 'Register';
         if (res.ok) {
-          ok.textContent = (res.updated ? 'Updated! ' : 'You\'re in! ') + 'We\'ll email ' + email + ' just before 6pm on the 31st.';
+          ok.textContent = (res.updated ? 'Updated! ' : 'You\'re in! ') + 'We\'ll email ' + email + ' just before we start.';
           ok.classList.remove('hidden'); $('teamName').value = team;
         } else { err.textContent = 'Something didn\'t look right. Check your details and try again.'; err.classList.remove('hidden'); }
       })
