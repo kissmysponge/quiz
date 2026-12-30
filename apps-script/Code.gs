@@ -55,7 +55,7 @@ function onOpen() {
 
 // ---------- Team registration and "starting soon" emails ----------
 var REGS = 'Registrations';
-var QUIZ_URL = 'https://quiz.mrsspongescreations.com';
+var QUIZ_URL = 'http://quiz.mrsspongescreations.com';
 
 function regsSheet_() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -101,7 +101,7 @@ function sendStartReminders() {
       body: hi + '\n\nThe quiz goes live at 6pm. Your answer sheet is here:\n' + QUIZ_URL +
         '\n\nUse your team name "' + rows[i][0] + '" and pick a 4-digit PIN when you join.' +
         '\n\nEvery penny raised buys groceries for Dunfermline Food Bank: ko-fi.com/mrssponge' +
-        '\n\nSee you there!\nMrs Sponge'
+        '\n\nSee you there!\nMr & Mrs Sponge'
     });
     r.getRange(i + 2, 5).setValue(new Date());
     sent++;
