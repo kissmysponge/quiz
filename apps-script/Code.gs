@@ -1,0 +1,188 @@
+/**
+ * NYE Quiz answer sheet: Google Apps Script backend.
+ *
+ * Setup (once):
+ * 1. Open the "NYE Quiz 2026 – Answers" Google Sheet. Extensions > Apps Script. Delete what's there and paste this whole file.
+ * 2. Run the "setup" function once (pick it in the toolbar, press Run, allow the permissions).
+ *    The Sheet's tabs are already made, so this mainly asks Google for permission.
+ * 3. Deploy > New deployment > type "Web app". Execute as: Me. Who has access: Anyone. Deploy.
+ * 4. Copy the Web app URL into quiz/config.js (scriptUrl).
+ *
+ * On the night: use the "NYE Quiz" menu in the Sheet to lock answers at the end, and to mark them.
+ */
+
+var ANSWERS = 'Answers';
+var CONTROL = 'Control';
+var KEY = 'Answer key';
+var SCORES = 'Scores';
+
+function setup() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var c = ss.getSheetByName(CONTROL) || ss.insertSheet(CONTROL);
+  if (c.getRange('A1').getValue() === '') {
+    c.getRange('A1:B1').setValues([['Answers locked', false]]);
+    c.getRange('B1').insertCheckboxes();
+  }
+  c.getRange('A3').setValue('Tick B1 (or use the NYE Quiz menu) to lock everyone\'s answers.');
+  var a = ss.getSheetByName(ANSWERS) || ss.insertSheet(ANSWERS);
+  if (a.getLastRow() === 0) a.appendRow(['Team', 'PIN', 'Last saved']);
+  // Keep answers as plain text, so "1989" or "3/4" are never turned into numbers or dates.
+  a.getRange(1, 1, a.getMaxRows(), a.getMaxColumns()).setNumberFormat('@');
+  a.getRange('C:C').setNumberFormat('dd/mm hh:mm:ss');
+  a.setFrozenRows(1);
+  var k = ss.getSheetByName(KEY) || ss.insertSheet(KEY);
+  if (k.getLastRow() === 0) {
+    k.appendRow(['Answer box', 'Correct answer (separate alternatives with / )']);
+    k.getRange('A2').setValue('e.g. r1q1');
+    k.setFrozenRows(1);
+  }
+  var s1 = ss.getSheetByName('Sheet1');
+  if (s1 && ss.getSheets().length > 1 && s1.getLastRow() === 0) ss.deleteSheet(s1);
+}
+
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('NYE Quiz')
+    .addItem('Lock answers', 'lockAnswers')
+    .addItem('Unlock answers', 'unlockAnswers')
+    .addSeparator()
+    .addItem('Fill answer key boxes', 'fillKeyBoxes')
+    .addItem('Mark answers', 'markAnswers')
+    .addToUi();
+}
+
+function lockAnswers() { setLocked_(true); }
+function unlockAnswers() { setLocked_(false); }
+function setLocked_(v) {
+  SpreadsheetApp.getActiveSpreadsheet().getSheetByName(CONTROL).getRange('B1').setValue(v);
+}
+function isLocked_() {
+  return SpreadsheetApp.getActiveSpreadsheet().getSheetByName(CONTROL).getRange('B1').getValue() === true;
+}
+
+function json_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+function norm_(s) {
+  return String(s == null ? '' : s).trim().replace(/\s+/g, ' ');
+}
+function teamKey_(t) { return norm_(t).toLowerCase(); }
+// Stops an answer like "=SUM(...)" being treated as a formula.
+function safe_(s) { s = norm_(s).slice(0, 200); return /^[=+\-@]/.test(s) ? "'" + s : s; }
+
+function findTeamRow_(sheet, team) {
+  var last = sheet.getLastRow();
+  if (last < 2) return -1;
+  var names = sheet.getRange(2, 1, last - 1, 1).getValues();
+  var k = teamKey_(team);
+  for (var i = 0; i < names.length; i++) if (teamKey_(names[i][0]) === k) return i + 2;
+  return -1;
+}
+function headers_(sheet) {
+  return sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+}
+
+// GET ?action=status  |  GET ?action=load&team=..&pin=..
+function doGet(e) {
+  var p = (e && e.parameter) || {};
+  if (p.action === 'load') {
+    var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(ANSWERS);
+    var row = findTeamRow_(sheet, p.team);
+    if (row < 0) return json_({ ok: true, found: false, locked: isLocked_() });
+    var h = headers_(sheet), vals = sheet.getRange(row, 1, 1, h.length).getValues()[0];
+    if (String(vals[1]) !== String(p.pin)) return json_({ ok: false, error: 'pin' });
+    var answers = {};
+    for (var i = 3; i < h.length; i++) if (vals[i] !== '') answers[h[i]] = vals[i];
+    return json_({ ok: true, found: true, team: vals[0], answers: answers, locked: isLocked_() });
+  }
+  return json_({ ok: true, locked: isLocked_() });
+}
+
+// POST body (text/plain JSON): {team, pin, answers: {r1q1: "...", ...}}
+function doPost(e) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    if (isLocked_()) return json_({ ok: false, error: 'locked', locked: true });
+    var body = JSON.parse(e.postData.contents);
+    var team = norm_(body.team).slice(0, 60), pin = String(body.pin || '').replace(/\D/g, '').slice(0, 6);
+    if (!team || pin.length < 4) return json_({ ok: false, error: 'team' });
+    var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(ANSWERS);
+    var row = findTeamRow_(sheet, team);
+    if (row > 0 && String(sheet.getRange(row, 2).getValue()) !== pin) return json_({ ok: false, error: 'pin' });
+    if (row < 0) { sheet.appendRow([safe_(team), pin, new Date()]); row = sheet.getLastRow(); }
+    var answers = body.answers || {};
+    var h = headers_(sheet);
+    var added = [];
+    Object.keys(answers).forEach(function (k) {
+      if (!/^r\d+q\d+[a-z]?$/.test(k)) return;
+      if (h.indexOf(k) < 0) { h.push(k); added.push(k); }
+    });
+    if (sheet.getMaxColumns() < h.length) {
+      var start = sheet.getMaxColumns();
+      sheet.insertColumnsAfter(start, h.length - start + 20);
+      sheet.getRange(1, start + 1, sheet.getMaxRows(), sheet.getMaxColumns() - start).setNumberFormat('@');
+    }
+    if (added.length) sheet.getRange(1, h.length - added.length + 1, 1, added.length).setValues([added]);
+    var current = sheet.getRange(row, 1, 1, h.length).getValues()[0];
+    for (var i = 3; i < h.length; i++) {
+      if (Object.prototype.hasOwnProperty.call(answers, h[i])) current[i] = safe_(answers[h[i]]);
+    }
+    current[2] = new Date();
+    sheet.getRange(row, 1, 1, h.length).setValues([current]);
+    return json_({ ok: true, saved: new Date().toISOString(), locked: false });
+  } catch (err) {
+    return json_({ ok: false, error: String(err) });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// Copies every answer box name from the Answers sheet into the Answer key sheet, so you only type the answers.
+function fillKeyBoxes() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var h = headers_(ss.getSheetByName(ANSWERS)).slice(3);
+  var k = ss.getSheetByName(KEY);
+  var have = k.getLastRow() > 1 ? k.getRange(2, 1, k.getLastRow() - 1, 1).getValues().map(function (r) { return r[0]; }) : [];
+  h.sort(sortBox_).forEach(function (b) { if (have.indexOf(b) < 0) k.appendRow([b, '']); });
+}
+function sortBox_(a, b) {
+  var pa = a.match(/r(\d+)q(\d+)([a-z]?)/), pb = b.match(/r(\d+)q(\d+)([a-z]?)/);
+  return (pa[1] - pb[1]) || (pa[2] - pb[2]) || (pa[3] < pb[3] ? -1 : pa[3] > pb[3] ? 1 : 0);
+}
+function simplify_(s) {
+  return norm_(s).toLowerCase().replace(/[’']/g, '').replace(/&/g, 'and').replace(/[^a-z0-9 ]/g, ' ')
+    .replace(/^(the|a|an) /, '').replace(/\s+/g, ' ').trim();
+}
+
+// Marks every team against the Answer key (ignores case, punctuation and a leading "The").
+// Writes a Scores sheet: one column per round plus a total, and a Check sheet listing answers marked wrong.
+function markAnswers() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var a = ss.getSheetByName(ANSWERS), k = ss.getSheetByName(KEY);
+  var h = headers_(a), last = a.getLastRow();
+  if (last < 2) return;
+  var rows = a.getRange(2, 1, last - 1, h.length).getValues();
+  var key = {};
+  if (k.getLastRow() > 1) k.getRange(2, 1, k.getLastRow() - 1, 2).getValues().forEach(function (r) {
+    if (r[0] && r[1] !== '') key[r[0]] = String(r[1]).split('/').map(simplify_).filter(String);
+  });
+  var maxRound = 0;
+  h.forEach(function (b) { var m = /^r(\d+)/.exec(b); if (m) maxRound = Math.max(maxRound, +m[1]); });
+  var out = [['Team'].concat(Array.apply(null, Array(maxRound)).map(function (_, i) { return 'Round ' + (i + 1); })).concat(['Total'])];
+  var check = [['Team', 'Answer box', 'Their answer', 'Accepted answers']];
+  rows.forEach(function (r) {
+    var per = Array.apply(null, Array(maxRound)).map(function () { return 0; });
+    for (var i = 3; i < h.length; i++) {
+      var box = h[i], given = simplify_(r[i]), ok = key[box];
+      if (!ok) continue;
+      var rn = +/^r(\d+)/.exec(box)[1];
+      if (given && ok.indexOf(given) >= 0) per[rn - 1] += 1;
+      else if (given) check.push([r[0], box, r[i], ok.join(' / ')]);
+    }
+    out.push([r[0]].concat(per).concat([per.reduce(function (x, y) { return x + y; }, 0)]));
+  });
+  var s = ss.getSheetByName(SCORES) || ss.insertSheet(SCORES);
+  s.clear(); s.getRange(1, 1, out.length, out[0].length).setValues(out); s.setFrozenRows(1);
+  var c = ss.getSheetByName('Check') || ss.insertSheet('Check');
+  c.clear(); c.getRange(1, 1, check.length, 4).setValues(check); c.setFrozenRows(1);
+}

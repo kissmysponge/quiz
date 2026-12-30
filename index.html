@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Answer sheet · Mrs Sponge's NYE Quiz</title>
+<meta name="description" content="Your answer sheet for Mrs Sponge's New Year's Eve Quiz, live on YouTube.">
+<meta name="theme-color" content="#0B1026">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Inter:wght@400;500;600;700&display=swap">
+<script src="config.js"></script>
+<style>
+:root { --navy:#0B1026; --panel:#111838; --line:#2A3460; --gold:#E8B94A; --cream:#F5E6C4; --muted:#A9B0D0; --coral:#F28C6B; --ok:#7FD4A6; }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--navy); color: var(--cream); font-family: Inter, system-ui, sans-serif; font-size: 17px; line-height: 1.45; }
+.wrap { max-width: 720px; margin: 0 auto; padding: 20px 16px 120px; }
+h1, h2 { font-family: Unbounded, "Arial Black", sans-serif; margin: 0; line-height: 1.1; }
+h1 { font-size: clamp(28px, 7vw, 40px); }
+.kicker { margin: 0 0 8px; font-size: 13px; font-weight: 700; letter-spacing: 4px; text-transform: uppercase; color: var(--gold); }
+.muted { color: var(--muted); }
+.card { background: var(--panel); border: 2px solid var(--line); border-radius: 20px; padding: 20px; margin-top: 18px; }
+label { display: block; font-weight: 600; margin: 14px 0 6px; }
+input[type=text], input[type=tel] { width: 100%; font: inherit; color: var(--cream); background: #0B1026; border: 2px solid var(--line); border-radius: 12px; padding: 12px 14px; min-height: 48px; }
+input:focus { outline: none; border-color: var(--gold); }
+input:disabled { opacity: .7; }
+button { font: inherit; font-weight: 700; border: 0; border-radius: 999px; padding: 12px 22px; min-height: 48px; cursor: pointer; }
+.btn { background: var(--gold); color: var(--navy); }
+.btn-ghost { background: transparent; color: var(--gold); border: 2px solid var(--gold); }
+.err { color: var(--coral); font-weight: 600; margin: 10px 0 0; }
+header.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.team { font-weight: 700; }
+.status { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--muted); }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); }
+.status.ok .dot { background: var(--ok); } .status.ok { color: var(--ok); }
+.status.busy .dot { background: var(--gold); } .status.busy { color: var(--gold); }
+.status.bad .dot { background: var(--coral); } .status.bad { color: var(--coral); }
+.sticky { position: sticky; top: 0; z-index: 5; background: var(--navy); margin: 12px -16px 0; padding: 10px 16px 0; border-bottom: 1px solid var(--line); }
+.sticky .banner { margin-top: 10px; padding: 10px 14px; }
+nav.rounds { margin: 0 -16px; padding: 10px 16px; display: flex; gap: 8px; overflow-x: auto; }
+nav.rounds a { flex: none; min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; border: 2px solid var(--line); color: var(--cream); text-decoration: none; font-weight: 700; padding: 0 12px; }
+nav.rounds { scrollbar-width: none; }
+nav.rounds a.filled { border-color: var(--gold); color: var(--gold); }
+section.round { scroll-margin-top: 130px; }
+section.round h2 { font-size: 22px; }
+.q { display: grid; grid-template-columns: 36px 1fr; gap: 10px; align-items: center; margin-top: 10px; }
+.q .n { font-family: Unbounded, sans-serif; color: var(--gold); font-size: 16px; text-align: right; }
+.q .multi { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.banner { border-radius: 16px; padding: 14px 18px; margin-top: 16px; font-weight: 600; }
+.banner.locked { background: var(--gold); color: var(--navy); }
+.banner.demo { background: transparent; border: 2px dashed var(--coral); color: var(--coral); }
+.hidden { display: none !important; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+footer { margin-top: 30px; font-size: 14px; color: var(--muted); }
+footer a { color: var(--gold); }
+@media (max-width: 420px) { .q .multi { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="kicker">Answer sheet</p>
+  <h1 id="title">Mrs Sponge's NYE Quiz</h1>
+  <div id="demo" class="banner demo hidden">This answer sheet isn't connected yet, so answers are only saved on this phone.</div>
+
+  <!-- Join -->
+  <form id="join" class="card" autocomplete="off">
+    <p style="margin:0">Pick a team name and a 4-digit PIN. Use the same name and PIN on another phone to carry on where you left off.</p>
+    <label for="teamName">Team name</label>
+    <input id="teamName" type="text" maxlength="60" required>
+    <label for="pin">4-digit PIN</label>
+    <input id="pin" type="tel" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" required>
+    <p id="joinErr" class="err hidden" role="alert"></p>
+    <div style="margin-top:18px"><button class="btn" type="submit" id="joinBtn">Start answering</button></div>
+  </form>
+
+  <!-- Sheet -->
+  <div id="sheet" class="hidden">
+    <p class="muted" style="margin:14px 0 0;font-size:15px">Answers save as you type. You can change any answer until the end of the quiz.</p>
+    <div class="sticky">
+      <header class="top">
+        <div><span class="muted">Team</span> <span class="team" id="teamLabel"></span></div>
+        <span class="status" id="status" role="status" aria-live="polite"><span class="dot"></span><span id="statusText">Ready</span></span>
+      </header>
+      <div id="lockedBanner" class="banner locked hidden" role="alert">Answers are locked. Thanks for playing, and Happy New Year!</div>
+      <nav class="rounds" id="nav" aria-label="Rounds"></nav>
+    </div>
+    <div id="rounds"></div>
+    <div style="margin-top:22px;display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn" type="button" id="saveNow">Save now</button>
+      <button class="btn-ghost" type="button" id="switchTeam">Switch team</button>
+    </div>
+  </div>
+
+  <footer id="footer">Raising money for Dunfermline Food Bank.</footer>
+</div>
+
+<script>
+(function () {
+  var C = window.QUIZ || {}, URL_ = (C.scriptUrl || '').trim();
+  var $ = function (id) { return document.getElementById(id); };
+  var store = {
+    get: function (k) { try { return JSON.parse(localStorage.getItem('nyeq:' + k)); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem('nyeq:' + k, JSON.stringify(v)); } catch (e) {} }
+  };
+  var state = { team: '', pin: '', answers: {}, dirty: {}, locked: false, saving: false, timer: null };
+
+  if (C.title) { $('title').textContent = C.title; document.title = 'Answer sheet · ' + C.title; }
+  if (C.youtube) $('footer').innerHTML = 'Raising money for Dunfermline Food Bank. <a href="' + encodeURI(C.youtube) + '">Watch live on YouTube</a>';
+  if (!URL_) $('demo').classList.remove('hidden');
+
+  function boxes(r, ri) {
+    var out = [], n = r.questions || 10, f = r.fields || null;
+    for (var q = 1; q <= n; q++) {
+      if (f) out.push({ q: q, keys: f.map(function (lab, i) { return { key: 'r' + (ri + 1) + 'q' + q + String.fromCharCode(97 + i), label: lab }; }) });
+      else out.push({ q: q, keys: [{ key: 'r' + (ri + 1) + 'q' + q, label: '' }] });
+    }
+    return out;
+  }
+
+  function build() {
+    var nav = $('nav'), host = $('rounds'); nav.innerHTML = ''; host.innerHTML = '';
+    (C.rounds || []).forEach(function (r, ri) {
+      var a = document.createElement('a'); a.href = '#round' + (ri + 1); a.textContent = ri + 1;
+      a.setAttribute('aria-label', 'Round ' + (ri + 1) + ': ' + r.name); a.id = 'nav' + (ri + 1); nav.appendChild(a);
+      var s = document.createElement('section'); s.className = 'round card'; s.id = 'round' + (ri + 1);
+      var h = document.createElement('h2'); h.innerHTML = '<span class="kicker" style="display:block;font-family:Inter,sans-serif">Round ' + (ri + 1) + '</span>';
+      h.appendChild(document.createTextNode(r.name)); s.appendChild(h);
+      boxes(r, ri).forEach(function (b) {
+        var row = document.createElement('div'); row.className = 'q';
+        var num = document.createElement('span'); num.className = 'n'; num.textContent = b.q; num.setAttribute('aria-hidden', 'true'); row.appendChild(num);
+        var holder = document.createElement('div'); if (b.keys.length > 1) holder.className = 'multi';
+        b.keys.forEach(function (k) {
+          var id = 'in-' + k.key, lab = document.createElement('label'); lab.className = 'sr'; lab.htmlFor = id;
+          lab.textContent = 'Round ' + (ri + 1) + ' question ' + b.q + (k.label ? ' ' + k.label : '');
+          var inp = document.createElement('input'); inp.type = 'text'; inp.id = id; inp.dataset.key = k.key; inp.maxLength = 200;
+          inp.autocomplete = 'off'; inp.autocapitalize = 'words'; inp.spellcheck = false; if (k.label) inp.placeholder = k.label;
+          inp.value = state.answers[k.key] || '';
+          inp.addEventListener('input', onEdit);
+          holder.appendChild(lab); holder.appendChild(inp);
+        });
+        row.appendChild(holder); s.appendChild(row);
+      });
+      host.appendChild(s);
+    });
+    refreshNav(); applyLock();
+  }
+
+  function refreshNav() {
+    (C.rounds || []).forEach(function (r, ri) {
+      var any = Object.keys(state.answers).some(function (k) { return k.indexOf('r' + (ri + 1) + 'q') === 0 && state.answers[k]; });
+      var el = $('nav' + (ri + 1)); if (el) el.classList.toggle('filled', any);
+    });
+  }
+
+  function setStatus(kind, text) { $('status').className = 'status ' + kind; $('statusText').textContent = text; }
+  function time() { var d = new Date(); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+  function saveLocal() { store.set('answers:' + state.team.toLowerCase(), state.answers); store.set('dirty:' + state.team.toLowerCase(), state.dirty); }
+
+  function onEdit(e) {
+    if (state.locked) return;
+    var k = e.target.dataset.key; state.answers[k] = e.target.value; state.dirty[k] = true;
+    saveLocal(); refreshNav(); setStatus('busy', 'Saving…');
+    clearTimeout(state.timer); state.timer = setTimeout(push, 1200);
+  }
+
+  function push() {
+    if (!URL_) { setStatus('ok', 'Saved on this phone ' + time()); return; }
+    if (state.saving || state.locked) return;
+    var keys = Object.keys(state.dirty); if (!keys.length) { setStatus('ok', 'Saved ' + time()); return; }
+    var payload = {}; keys.forEach(function (k) { payload[k] = state.answers[k] || ''; });
+    state.saving = true; setStatus('busy', 'Saving…');
+    fetch(URL_, { method: 'POST', body: JSON.stringify({ team: state.team, pin: state.pin, answers: payload }) })
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        state.saving = false;
+        if (res.ok) {
+          keys.forEach(function (k) { if (state.answers[k] === payload[k]) delete state.dirty[k]; });
+          saveLocal(); setStatus('ok', 'Saved ' + time());
+          if (Object.keys(state.dirty).length) push();
+        } else if (res.error === 'locked') { state.locked = true; applyLock(); }
+        else if (res.error === 'pin') setStatus('bad', 'Wrong PIN for this team');
+        else { setStatus('bad', 'Not saved, retrying…'); setTimeout(push, 5000); }
+      })
+      .catch(function () { state.saving = false; setStatus('bad', 'Offline, will retry'); setTimeout(push, 5000); });
+  }
+
+  function applyLock() {
+    $('lockedBanner').classList.toggle('hidden', !state.locked);
+    Array.prototype.forEach.call(document.querySelectorAll('#rounds input'), function (i) { i.disabled = state.locked; });
+    $('saveNow').disabled = state.locked;
+    if (state.locked) setStatus('ok', 'Locked');
+  }
+
+  function poll() {
+    if (!URL_) return;
+    fetch(URL_ + '?action=status&t=' + Date.now()).then(function (r) { return r.json(); }).then(function (res) {
+      var was = state.locked; state.locked = !!res.locked;
+      if (state.locked !== was) applyLock();
+    }).catch(function () {});
+  }
+
+  function enter(team, pin, serverAnswers) {
+    state.team = team; state.pin = pin;
+    var local = store.get('answers:' + team.toLowerCase()) || {}, dirty = store.get('dirty:' + team.toLowerCase()) || {};
+    state.answers = Object.assign({}, serverAnswers || {}, local);
+    // Unsaved local edits win; otherwise take what the server has.
+    Object.keys(serverAnswers || {}).forEach(function (k) { if (!dirty[k]) state.answers[k] = serverAnswers[k]; });
+    state.dirty = dirty;
+    store.set('me', { team: team, pin: pin });
+    $('join').classList.add('hidden'); $('sheet').classList.remove('hidden');
+    $('teamLabel').textContent = team;
+    build(); setStatus('ok', 'Ready');
+    if (Object.keys(state.dirty).length) push();
+    poll(); setInterval(poll, 20000);
+  }
+
+  $('join').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var team = $('teamName').value.trim().replace(/\s+/g, ' '), pin = $('pin').value.replace(/\D/g, '');
+    var err = $('joinErr'); err.classList.add('hidden');
+    if (!team) { err.textContent = 'Enter a team name.'; err.classList.remove('hidden'); return; }
+    if (pin.length < 4) { err.textContent = 'Your PIN needs at least 4 numbers.'; err.classList.remove('hidden'); return; }
+    if (!URL_) { enter(team, pin, {}); return; }
+    $('joinBtn').disabled = true; $('joinBtn').textContent = 'Checking…';
+    fetch(URL_ + '?action=load&team=' + encodeURIComponent(team) + '&pin=' + encodeURIComponent(pin) + '&t=' + Date.now())
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        $('joinBtn').disabled = false; $('joinBtn').textContent = 'Start answering';
+        if (!res.ok && res.error === 'pin') { err.textContent = 'That team name is taken. If it\'s yours, check the PIN.'; err.classList.remove('hidden'); return; }
+        state.locked = !!res.locked;
+        enter(res.team || team, pin, res.answers || {});
+      })
+      .catch(function () {
+        $('joinBtn').disabled = false; $('joinBtn').textContent = 'Start answering';
+        err.textContent = 'Couldn\'t reach the answer sheet. Check your signal and try again.'; err.classList.remove('hidden');
+      });
+  });
+
+  $('saveNow').addEventListener('click', function () { clearTimeout(state.timer); push(); });
+  $('switchTeam').addEventListener('click', function () {
+    store.set('me', null); location.reload();
+  });
+
+  var me = store.get('me');
+  if (me && me.team && me.pin) { $('teamName').value = me.team; $('pin').value = me.pin; $('join').requestSubmit ? $('join').requestSubmit() : $('joinBtn').click(); }
+})();
+</script>
+</body>
+</html>
