@@ -10,16 +10,17 @@ window.QUIZ = {
 
   // One line per round. "questions" is how many answer boxes it gets.
   // "fields" gives each question more than one box (e.g. artist and album).
+  // "bonus" adds one extra box at the end of the round, with that text as its hint.
   rounds: [
-    { name: "Round 1", questions: 10 },
-    { name: "Round 2", questions: 10 },
-    { name: "Round 3", questions: 10 },
-    { name: "Round 4", questions: 10 },
-    { name: "Round 5", questions: 10 },
-    { name: "Round 6", questions: 10 },
-    { name: "Round 7", questions: 10 },
-    { name: "Round 8", questions: 10 },
-    { name: "Missing Vowels: Movies", questions: 10 },
-    { name: "Album Covers", questions: 10, fields: ["Artist", "Album"] }
+    { name: "2026", questions: 10 },
+    { name: "TV Shows", questions: 10 },
+    { name: "Animals", questions: 10 },
+    { name: "Books", questions: 10 },
+    { name: "Movies (missing vowels)", questions: 10 },
+    { name: "Music (album covers)", questions: 10, fields: ["Artist", "Album"] },
+    { name: "Food & Drink", questions: 10 },
+    { name: "Sports", questions: 10 },
+    { name: "Flags", questions: 10, bonus: "Bonus: what do all these countries have in common?" },
+    { name: "General Knowledge", questions: 10 }
   ]
 };

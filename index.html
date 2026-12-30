@@ -157,6 +157,7 @@ h2.card-title { font-size: 22px; margin: 0 0 6px; }
       if (f) out.push({ q: q, keys: f.map(function (lab, i) { return { key: 'r' + (ri + 1) + 'q' + q + String.fromCharCode(97 + i), label: lab }; }) });
       else out.push({ q: q, keys: [{ key: 'r' + (ri + 1) + 'q' + q, label: '' }] });
     }
+    if (r.bonus) out.push({ q: n + 1, tag: 'B', keys: [{ key: 'r' + (ri + 1) + 'q' + (n + 1), label: r.bonus }] });
     return out;
   }
 
@@ -170,11 +171,11 @@ h2.card-title { font-size: 22px; margin: 0 0 6px; }
       h.appendChild(document.createTextNode(r.name)); s.appendChild(h);
       boxes(r, ri).forEach(function (b) {
         var row = document.createElement('div'); row.className = 'q';
-        var num = document.createElement('span'); num.className = 'n'; num.textContent = b.q; num.setAttribute('aria-hidden', 'true'); row.appendChild(num);
+        var num = document.createElement('span'); num.className = 'n'; num.textContent = b.tag || b.q; num.setAttribute('aria-hidden', 'true'); row.appendChild(num);
         var holder = document.createElement('div'); if (b.keys.length > 1) holder.className = 'multi';
         b.keys.forEach(function (k) {
           var id = 'in-' + k.key, lab = document.createElement('label'); lab.className = 'sr'; lab.htmlFor = id;
-          lab.textContent = 'Round ' + (ri + 1) + ' question ' + b.q + (k.label ? ' ' + k.label : '');
+          lab.textContent = 'Round ' + (ri + 1) + (b.tag ? ' ' + k.label : ' question ' + b.q + (k.label ? ' ' + k.label : ''));
           var inp = document.createElement('input'); inp.type = 'text'; inp.id = id; inp.dataset.key = k.key; inp.maxLength = 200;
           inp.autocomplete = 'off'; inp.autocapitalize = 'words'; inp.spellcheck = false; if (k.label) inp.placeholder = k.label;
           inp.value = state.answers[k.key] || '';
