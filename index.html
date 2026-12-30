@@ -21,7 +21,7 @@ h1 { font-size: clamp(28px, 7vw, 40px); }
 .muted { color: var(--muted); }
 .card { background: var(--panel); border: 2px solid var(--line); border-radius: 20px; padding: 20px; margin-top: 18px; }
 label { display: block; font-weight: 600; margin: 14px 0 6px; }
-input[type=text], input[type=tel] { width: 100%; font: inherit; color: var(--cream); background: #0B1026; border: 2px solid var(--line); border-radius: 12px; padding: 12px 14px; min-height: 48px; }
+input[type=text], input[type=tel], input[type=email] { width: 100%; font: inherit; color: var(--cream); background: #0B1026; border: 2px solid var(--line); border-radius: 12px; padding: 12px 14px; min-height: 48px; }
 input:focus { outline: none; border-color: var(--gold); }
 input:disabled { opacity: .7; }
 button { font: inherit; font-weight: 700; border: 0; border-radius: 999px; padding: 12px 22px; min-height: 48px; cursor: pointer; }
@@ -53,6 +53,16 @@ section.round h2 { font-size: 22px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 footer { margin-top: 30px; font-size: 14px; color: var(--muted); }
 footer a { color: var(--gold); }
+
+.count { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+.count div { border: 2px solid var(--gold); border-radius: 14px; padding: 12px 4px; text-align: center; }
+.count b { display: block; font-family: Unbounded, sans-serif; font-size: clamp(26px, 8vw, 40px); color: var(--gold); line-height: 1; }
+.count span { display: block; margin-top: 6px; font-size: 12px; letter-spacing: 3px; text-transform: uppercase; color: var(--muted); }
+.live { background: var(--coral); color: var(--navy); border-radius: 16px; padding: 14px 18px; font-weight: 700; margin-top: 18px; }
+.row2 { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; align-items: center; }
+.ok { color: var(--ok); font-weight: 600; }
+.small { font-size: 14px; }
+h2.card-title { font-size: 22px; margin: 0 0 6px; }
 @media (max-width: 420px) { .q .multi { grid-template-columns: 1fr; } }
 </style>
 </head>
@@ -62,8 +72,41 @@ footer a { color: var(--gold); }
   <h1 id="title">Mrs Sponge's NYE Quiz</h1>
   <div id="demo" class="banner demo hidden">This answer sheet isn't connected yet, so answers are only saved on this phone.</div>
 
+
+  <!-- Before the quiz -->
+  <section id="pre" class="card hidden" aria-labelledby="countTitle">
+    <p class="kicker" id="countTitle" style="margin:0">Starting in</p>
+    <div class="count" role="timer" aria-live="off">
+      <div><b id="cd-d">0</b><span>Days</span></div>
+      <div><b id="cd-h">00</b><span>Hours</span></div>
+      <div><b id="cd-m">00</b><span>Mins</span></div>
+      <div><b id="cd-s">00</b><span>Secs</span></div>
+    </div>
+    <p class="muted small" style="margin:12px 0 0">Thursday 31 December, 6pm, live on YouTube. <span id="regCount"></span></p>
+  </section>
+  <div id="liveNow" class="live hidden" role="status">We're live! Join with your team name below.</div>
+
+  <form id="reg" class="card hidden" autocomplete="on">
+    <h2 class="card-title">Register your team</h2>
+    <p class="muted small" style="margin:0">We'll email you just before we start, with the link to your answer sheet.</p>
+    <label for="regTeam">Team name</label>
+    <input id="regTeam" type="text" maxlength="60" required autocomplete="off">
+    <label for="regName">Your name</label>
+    <input id="regName" type="text" maxlength="60" autocomplete="given-name">
+    <label for="regEmail">Email</label>
+    <input id="regEmail" type="email" maxlength="120" required autocomplete="email" inputmode="email">
+    <p class="muted small" style="margin:10px 0 0">We'll only use your email for this quiz reminder.</p>
+    <p id="regErr" class="err hidden" role="alert"></p>
+    <p id="regOk" class="ok hidden" role="status"></p>
+    <div class="row2">
+      <button class="btn" type="submit" id="regBtn">Register</button>
+      <a class="btn-ghost" id="calLink" href="#" download="nye-quiz.ics" style="display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 20px;border-radius:999px;text-decoration:none;font-weight:700">Add to calendar</a>
+    </div>
+  </form>
+
   <!-- Join -->
   <form id="join" class="card" autocomplete="off">
+    <h2 class="card-title" id="joinTitle">Answer sheet</h2>
     <p style="margin:0">Pick a team name and a 4-digit PIN. Use the same name and PIN on another phone to carry on where you left off.</p>
     <label for="teamName">Team name</label>
     <input id="teamName" type="text" maxlength="60" required>
@@ -239,6 +282,64 @@ footer a { color: var(--gold); }
   $('saveNow').addEventListener('click', function () { clearTimeout(state.timer); push(); });
   $('switchTeam').addEventListener('click', function () {
     store.set('me', null); location.reload();
+  });
+
+
+  // ---------- Countdown, registration, calendar ----------
+  var START = C.startTime ? new Date(C.startTime) : null;
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function tickCountdown() {
+    if (!START || isNaN(START)) return;
+    var diff = Math.floor((START - new Date()) / 1000);
+    var before = diff > 0;
+    $('pre').classList.toggle('hidden', !before);
+    $('reg').classList.toggle('hidden', !before);
+    $('liveNow').classList.toggle('hidden', before || !$('sheet').classList.contains('hidden'));
+    $('joinTitle').textContent = before ? 'Answer sheet (opens at 6pm)' : 'Answer sheet';
+    if (before) {
+      $('cd-d').textContent = Math.floor(diff / 86400);
+      $('cd-h').textContent = pad2(Math.floor(diff % 86400 / 3600));
+      $('cd-m').textContent = pad2(Math.floor(diff % 3600 / 60));
+      $('cd-s').textContent = pad2(diff % 60);
+    }
+  }
+  tickCountdown(); setInterval(tickCountdown, 1000);
+
+  if (START && !isNaN(START)) {
+    var fmt = function (d) { return d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, ''); };
+    var end = new Date(START.getTime() + 6.5 * 3600 * 1000);
+    var ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Mrs Sponge//NYE Quiz//EN', 'BEGIN:VEVENT',
+      'UID:nye-quiz-2026@mrsspongescreations.com', 'DTSTAMP:' + fmt(new Date()), 'DTSTART:' + fmt(START), 'DTEND:' + fmt(end),
+      'SUMMARY:' + (C.title || "Mrs Sponge's NYE Quiz"), 'DESCRIPTION:Answer sheet: ' + location.origin + location.pathname,
+      'URL:' + location.origin + location.pathname, 'BEGIN:VALARM', 'TRIGGER:-PT15M', 'ACTION:DISPLAY', 'DESCRIPTION:Quiz starts in 15 minutes',
+      'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+    $('calLink').href = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(ics);
+  }
+
+  function showCount(n) { if (n > 0) $('regCount').textContent = n + (n === 1 ? ' team' : ' teams') + ' registered so far.'; }
+  if (URL_) fetch(URL_ + '?action=status&t=' + Date.now()).then(function (r) { return r.json(); }).then(function (res) { showCount(res.registered || 0); }).catch(function () {});
+
+  $('reg').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var err = $('regErr'), ok = $('regOk'); err.classList.add('hidden'); ok.classList.add('hidden');
+    var team = $('regTeam').value.trim(), name = $('regName').value.trim(), email = $('regEmail').value.trim();
+    if (!team) { err.textContent = 'Enter a team name.'; err.classList.remove('hidden'); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { err.textContent = 'Check your email address.'; err.classList.remove('hidden'); return; }
+    if (!URL_) { ok.textContent = 'Thanks! (Registration isn\'t connected yet.)'; ok.classList.remove('hidden'); return; }
+    $('regBtn').disabled = true; $('regBtn').textContent = 'Registering…';
+    fetch(URL_, { method: 'POST', body: JSON.stringify({ action: 'register', team: team, name: name, email: email }) })
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        $('regBtn').disabled = false; $('regBtn').textContent = 'Register';
+        if (res.ok) {
+          ok.textContent = (res.updated ? 'Updated! ' : 'You\'re in! ') + 'We\'ll email ' + email + ' just before 6pm on the 31st.';
+          ok.classList.remove('hidden'); $('teamName').value = team;
+        } else { err.textContent = 'Something didn\'t look right. Check your details and try again.'; err.classList.remove('hidden'); }
+      })
+      .catch(function () {
+        $('regBtn').disabled = false; $('regBtn').textContent = 'Register';
+        err.textContent = 'Couldn\'t register just now. Check your signal and try again.'; err.classList.remove('hidden');
+      });
   });
 
   var me = store.get('me');

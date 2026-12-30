@@ -5,6 +5,9 @@ window.QUIZ = {
   scriptUrl: "https://script.google.com/macros/s/AKfycbypFGJBs9vLxKQXWcD9P0zDys2E5MdEgQDpe9XCjXEjt36KCHqM-k7K3c2DH8EAHGxq/exec",
   youtube: "",
 
+  // When the quiz starts (UK time in December is the same as UTC, hence the Z).
+  startTime: "2026-12-31T18:00:00Z",
+
   // One line per round. "questions" is how many answer boxes it gets.
   // "fields" gives each question more than one box (e.g. artist and album).
   rounds: [

@@ -47,7 +47,74 @@ function onOpen() {
     .addSeparator()
     .addItem('Fill answer key boxes', 'fillKeyBoxes')
     .addItem('Mark answers', 'markAnswers')
+    .addSeparator()
+    .addItem('Send "starting soon" emails now', 'sendStartReminders')
+    .addItem('Schedule "starting soon" emails for 5:45pm on 31 Dec', 'scheduleStartReminders')
     .addToUi();
+}
+
+// ---------- Team registration and "starting soon" emails ----------
+var REGS = 'Registrations';
+var QUIZ_URL = 'https://quiz.mrsspongescreations.com';
+
+function regsSheet_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var r = ss.getSheetByName(REGS);
+  if (!r) {
+    r = ss.insertSheet(REGS);
+    r.appendRow(['Team', 'Name', 'Email', 'Registered', 'Reminder sent']);
+    r.setFrozenRows(1);
+    r.getRange(1, 1, r.getMaxRows(), 3).setNumberFormat('@');
+  }
+  return r;
+}
+
+function register_(body) {
+  var team = safe_(body.team).slice(0, 60), name = safe_(body.name).slice(0, 60);
+  var email = norm_(body.email).toLowerCase().slice(0, 120);
+  if (!team || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json_({ ok: false, error: 'details' });
+  var r = regsSheet_(), last = r.getLastRow();
+  if (last > 1) {
+    var emails = r.getRange(2, 3, last - 1, 1).getValues();
+    for (var i = 0; i < emails.length; i++) {
+      if (String(emails[i][0]).toLowerCase() === email) {
+        r.getRange(i + 2, 1, 1, 2).setValues([[team, name]]);
+        return json_({ ok: true, updated: true });
+      }
+    }
+  }
+  r.appendRow([team, name, email, new Date(), '']);
+  return json_({ ok: true });
+}
+
+function sendStartReminders() {
+  var r = regsSheet_(), last = r.getLastRow();
+  if (last < 2) return;
+  var rows = r.getRange(2, 1, last - 1, 5).getValues(), sent = 0;
+  for (var i = 0; i < rows.length; i++) {
+    if (rows[i][4] || !rows[i][2]) continue;
+    var hi = rows[i][1] ? 'Hi ' + rows[i][1] + ',' : 'Hi,';
+    MailApp.sendEmail({
+      to: rows[i][2],
+      name: "Mrs Sponge's NYE Quiz",
+      subject: "Mrs Sponge's NYE Quiz starts at 6pm!",
+      body: hi + '\n\nThe quiz goes live at 6pm. Your answer sheet is here:\n' + QUIZ_URL +
+        '\n\nUse your team name "' + rows[i][0] + '" and pick a 4-digit PIN when you join.' +
+        '\n\nEvery penny raised buys groceries for Dunfermline Food Bank: ko-fi.com/mrssponge' +
+        '\n\nSee you there!\nMrs Sponge'
+    });
+    r.getRange(i + 2, 5).setValue(new Date());
+    sent++;
+  }
+  try { SpreadsheetApp.getActiveSpreadsheet().toast(sent + ' reminder email(s) sent.'); } catch (e) {}
+}
+
+function scheduleStartReminders() {
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'sendStartReminders') ScriptApp.deleteTrigger(t);
+  });
+  ScriptApp.newTrigger('sendStartReminders').timeBased().at(new Date('2026-12-31T17:45:00Z')).create();
+  try { SpreadsheetApp.getActiveSpreadsheet().toast('Reminder emails scheduled for 5:45pm on 31 December.'); } catch (e) {}
 }
 
 function lockAnswers() { setLocked_(true); }
@@ -94,7 +161,8 @@ function doGet(e) {
     for (var i = 3; i < h.length; i++) if (vals[i] !== '') answers[h[i]] = vals[i];
     return json_({ ok: true, found: true, team: vals[0], answers: answers, locked: isLocked_() });
   }
-  return json_({ ok: true, locked: isLocked_() });
+  var regs = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(REGS);
+  return json_({ ok: true, locked: isLocked_(), registered: regs ? Math.max(0, regs.getLastRow() - 1) : 0 });
 }
 
 // POST body (text/plain JSON): {team, pin, answers: {r1q1: "...", ...}}
@@ -102,8 +170,9 @@ function doPost(e) {
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
-    if (isLocked_()) return json_({ ok: false, error: 'locked', locked: true });
     var body = JSON.parse(e.postData.contents);
+    if (body.action === 'register') return register_(body);
+    if (isLocked_()) return json_({ ok: false, error: 'locked', locked: true });
     var team = norm_(body.team).slice(0, 60), pin = String(body.pin || '').replace(/\D/g, '').slice(0, 6);
     if (!team || pin.length < 4) return json_({ ok: false, error: 'team' });
     var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(ANSWERS);
