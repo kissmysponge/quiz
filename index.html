@@ -250,7 +250,7 @@ h2.card-title { font-size: 22px; margin: 0 0 6px; }
     Object.keys(serverAnswers || {}).forEach(function (k) { if (!dirty[k]) state.answers[k] = serverAnswers[k]; });
     state.dirty = dirty;
     store.set('me', { team: team, pin: pin });
-    $('join').classList.add('hidden'); $('sheet').classList.remove('hidden');
+    $('join').classList.add('hidden'); $('reg').classList.add('hidden'); $('sheet').classList.remove('hidden');
     $('teamLabel').textContent = team;
     build(); setStatus('ok', 'Ready');
     if (Object.keys(state.dirty).length) push();
@@ -293,7 +293,7 @@ h2.card-title { font-size: 22px; margin: 0 0 6px; }
     var diff = Math.floor((START - new Date()) / 1000);
     var before = diff > 0;
     $('pre').classList.toggle('hidden', !before);
-    $('reg').classList.toggle('hidden', !before);
+    $('reg').classList.toggle('hidden', !before || !$('sheet').classList.contains('hidden'));
     $('liveNow').classList.toggle('hidden', before || !$('sheet').classList.contains('hidden'));
     $('joinTitle').textContent = before ? 'Answer sheet (opens at 6pm)' : 'Answer sheet';
     if (before) {
