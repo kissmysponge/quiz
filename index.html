@@ -308,7 +308,7 @@ h2.card-title { font-size: 22px; margin: 0 0 6px; }
 
   if (START && !isNaN(START)) {
     var fmt = function (d) { return d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, ''); };
-    var end = new Date(START.getTime() + 6.5 * 3600 * 1000);
+    var end = new Date(START.getTime() + 3 * 3600 * 1000);
     var ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Mrs Sponge//NYE Quiz//EN', 'BEGIN:VEVENT',
       'UID:nye-quiz-2026@mrsspongescreations.com', 'DTSTAMP:' + fmt(new Date()), 'DTSTART:' + fmt(START), 'DTEND:' + fmt(end),
       'SUMMARY:' + (C.title || "Mrs Sponge's NYE Quiz"), 'DESCRIPTION:Answer sheet: ' + location.origin + location.pathname,
