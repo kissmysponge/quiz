@@ -162,11 +162,38 @@ function doGet(e) {
     return json_({ ok: true, found: true, team: vals[0], answers: answers, locked: isLocked_() });
   }
   if (p.action === 'total') return json_({ ok: true, total: total_() });
+  if (p.action === 'status') return json_({ ok: true, locked: isLocked_(), poll: pollCounts_() });
   var regs = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(REGS);
   return json_({ ok: true, locked: isLocked_(), registered: regs ? Math.max(0, regs.getLastRow() - 1) : 0 });
 }
 
 // POST body (text/plain JSON): {team, pin, answers: {r1q1: "...", ...}}
+// ---------- "When's the next quiz?" poll ----------
+var POLL = 'Poll';
+function pollSheet_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), sh = ss.getSheetByName(POLL);
+  if (!sh) { sh = ss.insertSheet(POLL); sh.appendRow(['Voter', 'Choice', 'Time']); sh.setFrozenRows(1); }
+  return sh;
+}
+function vote_(body) {
+  var voter = String(body.voter || '').replace(/[^a-z0-9]/gi, '').slice(0, 40), choice = safe_(body.choice).slice(0, 80);
+  if (!voter || !choice) return json_({ ok: false });
+  var sh = pollSheet_(), last = sh.getLastRow(), row = -1;
+  if (last > 1) {
+    var ids = sh.getRange(2, 1, last - 1, 1).getValues();
+    for (var i = 0; i < ids.length; i++) if (String(ids[i][0]) === voter) { row = i + 2; break; }
+  }
+  if (row > 0) sh.getRange(row, 2, 1, 2).setValues([[choice, new Date()]]);
+  else sh.appendRow([voter, choice, new Date()]);
+  return json_({ ok: true, poll: pollCounts_() });
+}
+function pollCounts_() {
+  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(POLL), out = {};
+  if (!sh || sh.getLastRow() < 2) return out;
+  sh.getRange(2, 2, sh.getLastRow() - 1, 1).getValues().forEach(function (r) { out[r[0]] = (out[r[0]] || 0) + 1; });
+  return out;
+}
+
 // ---------- Ko-fi donations ----------
 // Ko-fi > Settings > API > Webhook URL = this web app's URL. Paste Ko-fi's verification token below.
 var KOFI_TOKEN = '';
@@ -202,6 +229,7 @@ function doPost(e) {
     if (e.parameter && e.parameter.data) return kofi_(e.parameter.data);
     var body = JSON.parse(e.postData.contents);
     if (body.action === 'register') return register_(body);
+    if (body.action === 'vote') return vote_(body);
     if (isLocked_()) return json_({ ok: false, error: 'locked', locked: true });
     var team = norm_(body.team).slice(0, 60), pin = String(body.pin || '').replace(/\D/g, '').slice(0, 6);
     if (!team || pin.length < 4) return json_({ ok: false, error: 'team' });

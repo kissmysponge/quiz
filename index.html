@@ -63,6 +63,21 @@ footer a { color: var(--gold); }
 .ok { color: var(--ok); font-weight: 600; }
 .small { font-size: 14px; }
 h2.card-title { font-size: 22px; margin: 0 0 6px; }
+.results-mode #pre, .results-mode #reg, .results-mode #liveNow, .results-mode #join, .results-mode #sheet, .results-mode #demo { display: none !important; }
+.champ { text-align: center; border-color: var(--gold); }
+.champ .trophy { font-size: 54px; line-height: 1; }
+.champ .name { font-family: Unbounded, sans-serif; font-size: 30px; color: var(--gold); margin: 10px 0 4px; }
+table.final { width: 100%; border-collapse: collapse; margin-top: 8px; }
+table.final td { padding: 10px 6px; border-top: 1px solid var(--line); }
+table.final td.pos { width: 34px; color: var(--muted); font-family: Unbounded, sans-serif; }
+table.final td.pts { text-align: right; font-family: Unbounded, sans-serif; color: var(--gold); }
+table.final tr:first-child td { border-top: 0; }
+.vote { display: grid; gap: 10px; margin-top: 14px; }
+.vote button { width: 100%; text-align: left; position: relative; overflow: hidden; }
+.vote button .bar { position: absolute; left: 0; top: 0; bottom: 0; background: rgba(232,185,74,.25); width: 0; transition: width .4s; }
+.vote button span { position: relative; }
+.vote button.picked { outline: 3px solid var(--cream); }
+.raised { font-family: Unbounded, sans-serif; font-size: 40px; color: var(--gold); margin: 6px 0; }
 @media (max-width: 420px) { .q .multi { grid-template-columns: 1fr; } }
 </style>
 </head>
@@ -72,6 +87,31 @@ h2.card-title { font-size: 22px; margin: 0 0 6px; }
   <h1 id="title">Mrs Sponge's NYE Quiz</h1>
   <div id="demo" class="banner demo hidden">This answer sheet isn't connected yet, so answers are only saved on this phone.</div>
 
+
+  <!-- After the quiz: results and poll (shown when config.js has "results") -->
+  <div id="results" class="hidden">
+    <section class="card champ">
+      <div class="trophy" aria-hidden="true">🏆</div>
+      <p class="kicker" style="margin-top:10px">Our 2026 champions</p>
+      <p class="name" id="champName"></p>
+      <p class="muted" id="champScore"></p>
+    </section>
+    <section class="card">
+      <h2 class="card-title">Final scores</h2>
+      <table class="final" id="finalTable"></table>
+    </section>
+    <section class="card" style="text-align:center">
+      <h2 class="card-title">Together we raised</h2>
+      <p class="raised" id="raisedTotal"></p>
+      <p class="muted small" id="raisedNote"></p>
+    </section>
+    <section class="card" id="pollCard">
+      <h2 class="card-title" id="pollQ"></h2>
+      <p class="muted small" id="pollHint">Tap one. You can change your mind.</p>
+      <div class="vote" id="pollOpts"></div>
+      <p class="ok small hidden" id="pollThanks">Thanks for voting!</p>
+    </section>
+  </div>
 
   <!-- Before the quiz -->
   <section id="pre" class="card hidden" aria-labelledby="countTitle">
@@ -145,6 +185,7 @@ h2.card-title { font-size: 22px; margin: 0 0 6px; }
     get: function (k) { try { return JSON.parse(localStorage.getItem('nyeq:' + k)); } catch (e) { return null; } },
     set: function (k, v) { try { localStorage.setItem('nyeq:' + k, JSON.stringify(v)); } catch (e) {} }
   };
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   var state = { team: '', pin: '', answers: {}, dirty: {}, locked: false, saving: false, timer: null };
 
   if (C.title) { $('title').textContent = C.title; document.title = 'Answer sheet · ' + C.title; }
@@ -285,6 +326,50 @@ h2.card-title { font-size: 22px; margin: 0 0 6px; }
     store.set('me', null); location.reload();
   });
 
+
+
+  // ---------- After the quiz: results and "next quiz" poll ----------
+  (function () {
+    var R = C.results;
+    if (!R) return;
+    document.body.classList.add('results-mode');
+    $('results').classList.remove('hidden');
+    document.querySelector('.kicker').textContent = 'Final results';
+    var list = (R.scores || []).slice().sort(function (a, b) { return b.score - a.score; });
+    if (list[0]) { $('champName').textContent = list[0].team; $('champScore').textContent = list[0].score + ' points'; }
+    $('finalTable').innerHTML = list.map(function (t, i) {
+      return '<tr><td class="pos">' + (i + 1) + '</td><td>' + esc(t.team) + '</td><td class="pts">' + t.score + '</td></tr>';
+    }).join('');
+    $('raisedTotal').textContent = '£' + Number(R.raised || 0).toLocaleString('en-GB');
+    $('raisedNote').textContent = R.raisedNote || '';
+    var P = C.poll;
+    if (!P || !C.scriptUrl) { $('pollCard').classList.add('hidden'); return; }
+    $('pollQ').textContent = P.question;
+    var voter = store.get('voter') || (Math.random().toString(36).slice(2) + Date.now().toString(36));
+    store.set('voter', voter);
+    var mine = store.get('vote');
+    function draw(counts) {
+      var total = 0; P.options.forEach(function (o) { total += (counts && counts[o]) || 0; });
+      $('pollOpts').innerHTML = P.options.map(function (o, i) {
+        var n = (counts && counts[o]) || 0, pct = total ? Math.round(n / total * 100) : 0;
+        return '<button type="button" class="btn-ghost' + (mine === o ? ' picked' : '') + '" data-i="' + i + '"><div class="bar" style="width:' + (counts ? pct : 0) + '%"></div>' +
+          '<span>' + esc(o) + (counts ? ' · ' + pct + '%' : '') + '</span></button>';
+      }).join('');
+      Array.prototype.forEach.call($('pollOpts').querySelectorAll('button'), function (b) {
+        b.onclick = function () { vote(P.options[+b.dataset.i]); };
+      });
+    }
+    function vote(o) {
+      mine = o; store.set('vote', o); draw(null);
+      fetch(C.scriptUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'vote', choice: o, voter: voter }) })
+        .then(function (r) { return r.json(); })
+        .then(function (j) { if (j && j.poll) { $('pollThanks').classList.remove('hidden'); draw(j.poll); } })
+        .catch(function () {});
+    }
+    fetch(C.scriptUrl + '?action=status').then(function (r) { return r.json(); }).then(function (j) {
+      if (j && j.poll) draw(j.poll); else draw(null);
+    }).catch(function () { draw(null); });
+  })();
 
   // ---------- Countdown, registration, calendar ----------
   var START = C.startTime ? new Date(C.startTime) : null;
