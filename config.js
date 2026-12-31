@@ -20,7 +20,7 @@ window.QUIZ = {
     { name: "Music (album covers)", questions: 10, fields: ["Artist", "Album"] },
     { name: "Food & Drink", questions: 10 },
     { name: "Sports", questions: 10 },
-    { name: "Flags", questions: 10, bonus: "Bonus: what do all these countries have in common?" },
+    { name: "Flags", questions: 10, bonus: "Bonus question" },
     { name: "General Knowledge", questions: 10 }
   ]
 };
