@@ -2,7 +2,7 @@
 // scriptUrl: paste the Web app URL from Google Apps Script (Deploy > Manage deployments) between the quotes.
 window.QUIZ = {
   title: "Mrs Sponge's NYE Quiz 2026",
-  scriptUrl: "https://script.google.com/macros/s/AKfycbyP3RjVv3zA31UMuWlQmchI243kHCO4CtxIMWHkHpIlyM2qR24BJL0yb9_5U0F_PamN/exec",
+  scriptUrl: "https://script.google.com/macros/s/AKfycbwlqI1oEBSjCwmX-D8UySJybw986T4pdLcNsEtrLWx22N6On7shtYyhLFi_mdob9HYq/exec",
   youtube: "https://www.youtube.com/live/8PBGq4bL12I",
 
   // When the quiz starts (UK time in December is the same as UTC, hence the Z).
