@@ -161,15 +161,45 @@ function doGet(e) {
     for (var i = 3; i < h.length; i++) if (vals[i] !== '') answers[h[i]] = vals[i];
     return json_({ ok: true, found: true, team: vals[0], answers: answers, locked: isLocked_() });
   }
+  if (p.action === 'total') return json_({ ok: true, total: total_() });
   var regs = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(REGS);
   return json_({ ok: true, locked: isLocked_(), registered: regs ? Math.max(0, regs.getLastRow() - 1) : 0 });
 }
 
 // POST body (text/plain JSON): {team, pin, answers: {r1q1: "...", ...}}
+// ---------- Ko-fi donations ----------
+// Ko-fi > Settings > API > Webhook URL = this web app's URL. Paste Ko-fi's verification token below.
+var KOFI_TOKEN = '';
+var DONATIONS = 'Donations';
+
+function kofi_(raw) {
+  var d = JSON.parse(raw);
+  if (KOFI_TOKEN && d.verification_token !== KOFI_TOKEN) return json_({ ok: false });
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName(DONATIONS);
+  if (!sh) { sh = ss.insertSheet(DONATIONS); sh.appendRow(['Time', 'From', 'Amount', 'Type', 'Message', 'Ko-fi ID']); sh.setFrozenRows(1); }
+  var id = String(d.kofi_transaction_id || d.message_id || '');
+  if (id && sh.getLastRow() > 1) {
+    var ids = sh.getRange(2, 6, sh.getLastRow() - 1, 1).getValues().map(function (r) { return String(r[0]); });
+    if (ids.indexOf(id) >= 0) return json_({ ok: true, duplicate: true });
+  }
+  sh.appendRow([new Date(), safe_(d.from_name || ''), Number(d.amount) || 0, safe_(d.type || ''), safe_(d.is_public === false ? '' : (d.message || '')), id]);
+  return json_({ ok: true });
+}
+
+// Total raised = Ko-fi donations + anything typed into Control!B3 (other donations).
+function total_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), t = Number(ss.getSheetByName(CONTROL).getRange('B3').getValue()) || 0;
+  var sh = ss.getSheetByName(DONATIONS);
+  if (sh && sh.getLastRow() > 1) sh.getRange(2, 3, sh.getLastRow() - 1, 1).getValues().forEach(function (r) { t += Number(r[0]) || 0; });
+  return Math.round(t * 100) / 100;
+}
+
 function doPost(e) {
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
+    if (e.parameter && e.parameter.data) return kofi_(e.parameter.data);
     var body = JSON.parse(e.postData.contents);
     if (body.action === 'register') return register_(body);
     if (isLocked_()) return json_({ ok: false, error: 'locked', locked: true });
