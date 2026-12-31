@@ -3,7 +3,7 @@
 window.QUIZ = {
   title: "Mrs Sponge's NYE Quiz 2026",
   scriptUrl: "https://script.google.com/macros/s/AKfycbzsptcOPd5YSgJidYYAWog9BrqQmlT-icsV4tetnVSOBJxLWAjF43_Njq6h53Az_E_G/exec",
-  youtube: "",
+  youtube: "https://www.youtube.com/live/8PBGq4bL12I",
 
   // When the quiz starts (UK time in December is the same as UTC, hence the Z).
   startTime: "2026-12-31T18:00:00Z",
